@@ -75,6 +75,9 @@ jobs:
       - name: Write app metadata
         run: python scripts/write_metadata.py
 
+      - name: Repo icon
+        run: python scripts/make_icon.py
+
       - name: Index and sign the repo
         run: fdroid update --clean --verbose
 

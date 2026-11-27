@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import datetime
+import html as _html
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUB = os.path.join(ROOT, "public")
@@ -43,6 +44,13 @@ def main():
             for f in app["files"]
         )
         badge = "پیش‌انتشار" if app.get("prerelease") else "پایدار"
+        notes = (app.get("changelog") or "").strip()
+        notes_html = ""
+        if notes:
+            if len(notes) > 900:
+                notes = notes[:900].rstrip() + "\n..."
+            notes_html = ('<details class="notes"><summary>تغییرات این نسخه</summary>'
+                          f'<pre>{_html.escape(notes)}</pre></details>')
         cards.append(f"""
     <section class="card">
       <div class="head">
@@ -50,8 +58,9 @@ def main():
         <span class="tag">{app['tag']} <em>{badge}</em></span>
       </div>
       <p class="pkg">{app['package']} · منتشرشده {str(app.get('published_at'))[:10]}</p>
-      <p class="sum">{meta.get('summary','')}</p>
+      <p class="sum">{_html.escape(meta.get('summary',''))}</p>
       <div class="links">{links}</div>
+      {notes_html}
       <p class="src">منبع: <a href="{app.get('html_url')}">{app['repo']}</a></p>
     </section>""")
 
@@ -91,6 +100,10 @@ def main():
   .meta {{ flex:1; font-size:11.5px; color:#8b949e; direction:ltr; text-align:left; }}
   .btn {{ background:#238636; color:#fff; border-radius:8px; padding:4px 14px; font-size:13px; }}
   ol {{ padding-right: 20px; }} li {{ margin:8px 0; color:#c9d1d9; }}
+  details.notes summary {{ cursor:pointer; color:#7ee0b8; font-size:13.5px; margin-top:12px; }}
+  details.notes pre {{ white-space:pre-wrap; font-family:inherit; font-size:12.8px; color:#a9b4c0;
+                      background:#0d1117; border:1px solid #26303b; border-radius:10px;
+                      padding:10px 12px; margin:8px 0 0; }}
   a {{ color:#79c0ff; }}
   footer {{ margin-top:34px; font-size:12px; color:#6e7681; text-align:center; }}
 </style>

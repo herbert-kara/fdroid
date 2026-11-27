@@ -45,8 +45,8 @@ def main():
                 out.append(f"{key}: {app[cfg]}")
         if app.get("description"):
             out += block(app["description"], "Description")
-        if rel.get("changelog"):
-            out += block(rel["changelog"][:1200], "Changelog")
+        # NOTE: fdroidserver requires Changelog to be an http(s) link, so the
+        # release notes are rendered on the web page instead (make_site.py).
         path = os.path.join(ROOT, "metadata", f"{app['package']}.yml")
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(out) + "\n")
