@@ -1,0 +1,12 @@
+.secrets/
+*.jks
+*keystore*
+config.py
+resolved.json
+repo/
+public/
+metadata/
+fingerprint.txt
+icon.png
+__pycache__/
+*.pyc

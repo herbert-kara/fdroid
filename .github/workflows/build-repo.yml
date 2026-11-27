@@ -1,0 +1,123 @@
+name: Build F-Droid repo
+
+# هر ۶ ساعت ریلیزهای جدید را بررسی می‌کند و اگر نسخه‌ی تازه‌ای آمده باشد،
+# مخزن F-Droid را بازسازی و روی GitHub Pages منتشر می‌کند.
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'بازسازی کامل بدون توجه به تغییر نسخه'
+        type: boolean
+        default: true
+  repository_dispatch:
+    types: [app-updated]
+  push:
+    branches: [main]
+    paths:
+      - 'apps.json'
+      - 'scripts/**'
+      - '.github/workflows/build-repo.yml'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: fdroid-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      FDROID_REPO_URL: https://herbert-kara.github.io/fdroid/repo
+      FDROID_KEYSTORE_PASS: ${{ secrets.FDROID_KEYSTORE_PASS }}
+      FDROID_KEY_PASS: ${{ secrets.FDROID_KEY_PASS }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install fdroidserver
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apksigner aapt zipalign || true
+          python -m pip install --upgrade pip -q
+          pip install -q fdroidserver
+          fdroid --version
+          command -v apksigner || echo "(apksigner not installed, using androguard)"
+
+      - name: Restore signing key
+        run: |
+          install -m 600 /dev/null keystore.jks
+          echo "${{ secrets.FDROID_KEYSTORE_B64 }}" | base64 -d > keystore.jks
+          keytool -list -keystore keystore.jks -storepass "$FDROID_KEYSTORE_PASS" -alias fdroid >/dev/null
+          FPR=$(keytool -list -v -keystore keystore.jks -storepass "$FDROID_KEYSTORE_PASS" -alias fdroid \
+                | sed -n 's/.*SHA256: //p' | head -1 | tr -d ' \r')
+          echo "signing fingerprint: $FPR"
+          echo "$FPR" > fingerprint.txt
+
+      - name: Write fdroid config.py
+        run: python scripts/write_config.py
+
+      - name: Fetch newest APKs from GitHub Releases
+        run: python scripts/fetch_apks.py
+
+      - name: Write app metadata
+        run: python scripts/write_metadata.py
+
+      - name: Index and sign the repo
+        run: fdroid update --clean --verbose
+
+      - name: Build published tree
+        run: python scripts/make_site.py
+
+      - name: Smoke test local repo
+        run: |
+          set -e
+          test -f public/repo/index-v1.jar
+          test -f public/repo/index-v1.json || test -f public/repo/index-v2.json
+          python - <<'EOF'
+          import json,glob,os
+          idx = json.load(open('public/repo/index-v1.json'))
+          pkgs = sorted({a['packageName'] for a in idx['apps']})
+          print('indexed packages:', pkgs)
+          assert pkgs, 'index is empty'
+          for a in idx['apps']:
+              for apk in a['apks']:
+                  p = os.path.join('public/repo', apk['apkName'])
+                  assert os.path.exists(p), 'missing ' + p
+          print('all referenced APKs present')
+          EOF
+
+      - name: Show repo size
+        run: du -sh public public/repo
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Verify published repo is live
+        run: |
+          base="${{ steps.deploy.outputs.page_url }}"
+          for i in $(seq 1 12); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "${base}repo/index-v1.jar" || true)
+            echo "attempt $i: ${base}repo/index-v1.jar -> $code"
+            [ "$code" = "200" ] && break
+            sleep 10
+          done
+          echo "repo url: ${base}repo"

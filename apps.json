@@ -1,0 +1,41 @@
+{
+  "_comment": "هر اپ = یک ورودی. هر ورودی می‌گوید کدام اپ روی گیت‌هاب از کدام ریلیز کدام فایل‌ها را روی F-Droid بیاورد.",
+  "apps": [
+    {
+      "package": "com.herbertkara.ning",
+      "repo": "herbert-kara/NiNG",
+      "name": "NiNG",
+      "summary": "کلاینت V2Ray/Xray برای اندروید با رابط فارسی",
+      "description": "NiNG یک کلاینت V2Ray/Xray برای اندروید است (فورک V2RayNG) با رابط فارسی، پرچم کشور برای هر سرور و آپدیتر داخلی.\n\nپشتیبانی از پروتکل‌های VMess، VLESS، Trojan، Shadowsocks، Socks و HTTP، حالت VPN و پروکسی، مسیریابی سفارشی و به‌روزرسانی اشتراک‌ها.",
+      "license": "GPL-3.0-or-later",
+      "source": "https://github.com/herbert-kara/NiNG",
+      "issue_tracker": "https://github.com/herbert-kara/NiNG/issues",
+      "author_name": "herbert-kara",
+      "website": "https://github.com/herbert-kara/NiNG",
+      "categories": ["Internet"],
+      "include_prerelease": true,
+      "assets": [
+        {"pattern": "_arm64-v8a\\.apk$", "abi": "arm64-v8a"},
+        {"pattern": "_armeabi-v7a\\.apk$", "abi": "armeabi-v7a"}
+      ]
+    },
+    {
+      "package": "com.nimify.app",
+      "repo": "herbert-kara/NiMiFy-private",
+      "name": "NiMiFy",
+      "summary": "کلاینت چند‌پروتکلی Hiddify (فورک شخصی)",
+      "description": "NiMiFy نسخه شخصی‌سازی‌شده Hiddify برای اندروید است: پشتیبانی از Xray/sing-box، حالت VPN و پروکسی، پروفایل‌های اشتراکی و رابط فارسی.\n\nاین نسخه روی مخزن F-Droid شخصی herbert-kara منتشر می‌شود.",
+      "license": "GPL-3.0-or-later",
+      "source": "https://github.com/herbert-kara/NiMiFy-private",
+      "issue_tracker": "https://github.com/herbert-kara/NiMiFy-private/issues",
+      "author_name": "herbert-kara",
+      "website": "https://github.com/herbert-kara/NiMiFy-private",
+      "categories": ["Internet"],
+      "include_prerelease": true,
+      "assets": [
+        {"pattern": "^NiMiFy-Android-arm64\\.apk$", "abi": "arm64-v8a"},
+        {"pattern": "^NiMiFy-Android-arm7\\.apk$", "abi": "armeabi-v7a"}
+      ]
+    }
+  ]
+}
