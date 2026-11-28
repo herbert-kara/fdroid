@@ -57,6 +57,7 @@ if __name__ == "__main__":
     os.makedirs(icon_dir, exist_ok=True)
     data = png_bytes()
     for path in (os.path.join(root, "repo-icon.png"),
+                 os.path.join(root, "repo", "repo-icon.png"),
                  os.path.join(icon_dir, "repo-icon.png")):
         with open(path, "wb") as f:
             f.write(data)
