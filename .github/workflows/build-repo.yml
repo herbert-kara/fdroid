@@ -96,9 +96,10 @@ jobs:
           print('indexed packages:', pkgs)
           assert pkgs, 'index is empty'
           for a in idx['apps']:
-              for apk in a['apks']:
-                  p = os.path.join('public/repo', apk['apkName'])
-                  assert os.path.exists(p), 'missing ' + p
+              for pkg in a.get('packages', []):
+                  for apk in pkg['apks']:
+                      p = os.path.join('public/repo', apk['apkName'])
+                      assert os.path.exists(p), 'missing ' + p
           print('all referenced APKs present')
           EOF
           # the published index must be signed by the keystore we restored
@@ -123,10 +124,18 @@ jobs:
       - name: Verify published repo is live
         run: |
           base="${{ steps.deploy.outputs.page_url }}"
-          for i in $(seq 1 12); do
+          ok=0
+          for i in $(seq 1 15); do
             code=$(curl -s -o /dev/null -w '%{http_code}' "${base}repo/index-v1.jar" || true)
             echo "attempt $i: ${base}repo/index-v1.jar -> $code"
-            [ "$code" = "200" ] && break
+            if [ "$code" = "200" ]; then ok=1; break; fi
             sleep 10
           done
           echo "repo url: ${base}repo"
+          [ "$ok" = "1" ] || { echo "published repo is not live"; exit 1; }
+          curl -s "${base}repo/index-v1.jar" -o /tmp/live.jar
+          keytool -printcert -jarfile /tmp/live.jar \
+            | sed -n 's/.*SHA256: //p' | head -1 | tr -d ' \r' > /tmp/live-fpr.txt
+          diff -q /tmp/live-fpr.txt fingerprint.txt \
+            || { echo "live index signature mismatch"; exit 1; }
+          echo "live repo verified: ${base}repo"
