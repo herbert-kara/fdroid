@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Generate repo-icon.png (256x256 RGBA PNG) with no third-party deps.
 
-Called by the workflow before `fdroid update`; the file is also committed so the
-icon is identical on every build.  Pure-python PNG writer (zlib + struct).
+Written to repo/icons/repo-icon.png - that is where `fdroid update` looks for the
+file named by `repo_icon` in config.yml, and everything under repo/ is published.
+Pure-python PNG writer (zlib + struct), so the icon is byte-identical every build.
 """
 import os
 import struct
@@ -33,7 +34,7 @@ def pixel(x, y):
     return BG
 
 
-def write_png(path):
+def png_bytes():
     raw = bytearray()
     for y in range(S):
         raw.append(0)  # filter type 0
@@ -44,16 +45,19 @@ def write_png(path):
         return (struct.pack(">I", len(data)) + tag + data
                 + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF))
 
-    png = (b"\x89PNG\r\n\x1a\n"
-           + chunk(b"IHDR", struct.pack(">IIBBBBB", S, S, 8, 6, 0, 0, 0))
-           + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
-           + chunk(b"IEND", b""))
-    with open(path, "wb") as f:
-        f.write(png)
-    return len(png)
+    return (b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", S, S, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
+            + chunk(b"IEND", b""))
 
 
 if __name__ == "__main__":
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    out = os.path.join(root, "repo-icon.png")
-    print(f"wrote {out} ({write_png(out)} bytes)")
+    icon_dir = os.path.join(root, "repo", "icons")
+    os.makedirs(icon_dir, exist_ok=True)
+    data = png_bytes()
+    for path in (os.path.join(root, "repo-icon.png"),
+                 os.path.join(icon_dir, "repo-icon.png")):
+        with open(path, "wb") as f:
+            f.write(data)
+        print(f"wrote {path} ({len(data)} bytes)")

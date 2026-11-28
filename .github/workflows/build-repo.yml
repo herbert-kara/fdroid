@@ -58,15 +58,15 @@ jobs:
 
       - name: Restore signing key
         run: |
-          install -m 600 /dev/null keystore.jks
-          echo "${{ secrets.FDROID_KEYSTORE_B64 }}" | base64 -d > keystore.jks
-          keytool -list -keystore keystore.jks -storepass "$FDROID_KEYSTORE_PASS" -alias fdroid >/dev/null
-          FPR=$(keytool -list -v -keystore keystore.jks -storepass "$FDROID_KEYSTORE_PASS" -alias fdroid \
+          install -m 600 /dev/null keystore.p12
+          echo "${{ secrets.FDROID_KEYSTORE_B64 }}" | base64 -d > keystore.p12
+          keytool -list -keystore keystore.p12 -storetype PKCS12 -storepass "$FDROID_KEYSTORE_PASS" -alias fdroid >/dev/null
+          FPR=$(keytool -list -v -keystore keystore.p12 -storetype PKCS12 -storepass "$FDROID_KEYSTORE_PASS" -alias fdroid \
                 | sed -n 's/.*SHA256: //p' | head -1 | tr -d ' \r')
           echo "signing fingerprint: $FPR"
           echo "$FPR" > fingerprint.txt
 
-      - name: Write fdroid config.py
+      - name: Write fdroid config.yml
         run: python scripts/write_config.py
 
       - name: Fetch newest APKs from GitHub Releases
@@ -101,6 +101,12 @@ jobs:
                   assert os.path.exists(p), 'missing ' + p
           print('all referenced APKs present')
           EOF
+          # the published index must be signed by the keystore we restored
+          keytool -printcert -jarfile public/repo/index-v1.jar \
+            | sed -n 's/.*SHA256: //p' | head -1 | tr -d ' \r' > jar-fingerprint.txt
+          echo "index fingerprint: $(cat jar-fingerprint.txt)"
+          diff -q jar-fingerprint.txt fingerprint.txt \
+            || { echo "index is NOT signed by our key"; exit 1; }
 
       - name: Show repo size
         run: du -sh public public/repo
