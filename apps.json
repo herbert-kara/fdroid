@@ -36,6 +36,23 @@
         {"pattern": "^NiMiFy-Android-arm64\\.apk$", "abi": "arm64-v8a"},
         {"pattern": "^NiMiFy-Android-arm7\\.apk$", "abi": "armeabi-v7a"}
       ]
+    },
+    {
+      "package": "com.orion.store",
+      "repo": "RookieEnough/Orion-Store",
+      "name": "Orion Store",
+      "summary": "فروشگاه متن‌باز اپ‌های اندروید",
+      "description": "Orion Store یک فروشگاه متن‌باز برای اپ‌های اندروید است که کاتالوگ خود را از مخزن عمومی گیت‌هاب می‌خواند و به‌جای سرور مرکزی، مستقیم از ریلیزهای گیت‌هاب نصب می‌کند.\n\nبدون تبلیغ، بدون ردیابی و بدون حساب کاربری. رابط تیره و مدرن، جست‌وجوی سریع و به‌روزرسانی اپ‌ها از همان منبع اصلی.",
+      "license": "GPL-3.0-only",
+      "source": "https://github.com/RookieEnough/Orion-Store",
+      "issue_tracker": "https://github.com/RookieEnough/Orion-Store/issues",
+      "author_name": "RookieEnough",
+      "website": "https://orionstore.pages.dev",
+      "categories": ["System"],
+      "include_prerelease": false,
+      "assets": [
+        {"pattern": "^app-release\\.apk$"}
+      ]
     }
   ]
 }
