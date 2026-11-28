@@ -75,11 +75,13 @@ jobs:
       - name: Write app metadata
         run: python scripts/write_metadata.py
 
-      - name: Repo icon
-        run: python scripts/make_icon.py
-
       - name: Index and sign the repo
         run: fdroid update --clean --verbose
+
+      # must run after `fdroid update --clean` (which sweeps unindexed files out
+      # of repo/) and before make_site.py (which copies repo/ into the site)
+      - name: Repo icon
+        run: python scripts/make_icon.py
 
       - name: Build published tree
         run: python scripts/make_site.py
@@ -90,17 +92,35 @@ jobs:
           test -f public/repo/index-v1.jar
           test -f public/repo/index-v1.json || test -f public/repo/index-v2.json
           python - <<'EOF'
-          import json,glob,os
+          import json, os
           idx = json.load(open('public/repo/index-v1.json'))
-          pkgs = sorted({a['packageName'] for a in idx['apps']})
-          print('indexed packages:', pkgs)
-          assert pkgs, 'index is empty'
-          for a in idx['apps']:
-              for pkg in a.get('packages', []):
-                  for apk in pkg['apks']:
-                      p = os.path.join('public/repo', apk['apkName'])
-                      assert os.path.exists(p), 'missing ' + p
-          print('all referenced APKs present')
+          apps = idx['apps']
+          assert apps, 'index has no apps'
+          for a in apps:
+              loc = (a.get('localized') or {}).get('en-US') or {}
+              name = a.get('name') or loc.get('name')
+              assert name, 'app %s has no name' % a['packageName']
+              print(a['packageName'], '->', name)
+          apks = set()
+          def walk(node):
+              if isinstance(node, dict):
+                  if isinstance(node.get('apkName'), str):
+                      apks.add(node['apkName'])
+                  for v in node.values():
+                      walk(v)
+              elif isinstance(node, list):
+                  for v in node:
+                      walk(v)
+          walk(idx)
+          print('indexed apks:', sorted(apks))
+          assert apks, 'index references no APKs'
+          missing = [n for n in apks if not os.path.exists(os.path.join('public/repo', n))]
+          assert not missing, 'APKs missing from the repo: %r' % missing
+          icon = idx['repo'].get('icon')
+          assert icon, 'index has no repo icon'
+          assert os.path.exists(os.path.join('public/repo', icon)), \
+              'repo icon %r is named in the index but not published' % icon
+          print('all indexed APKs and the repo icon are present')
           EOF
           # the published index must be signed by the keystore we restored
           keytool -printcert -jarfile public/repo/index-v1.jar \
