@@ -55,15 +55,15 @@
     },
     {
       "package": "ir.toolgram.app.beta",
-      "repo": "herbert-kara/ToolGram",
+      "repo": "Nim4a/ToolGram",
       "name": "ToolGram",
       "summary": "تلگرام فورک‌شده با برندینگ ToolGram، بایپس no-forwards و api شخصی",
       "description": "ToolGram نسخه‌ی شخصی‌سازی‌شده‌ی Telegram Android است — نام و آیکون اختصاصی، بایپس محدودیت no-forwards (سیو/فوروارد/کپی محتوای قفل‌شده)، api_id/api_hash شخصی و رنگ نوار کنار قابل تنظیم.\n\nاین بسته (ir.toolgram.app.beta) کنار تلگرام اصلی نصب می‌شود و نسخه‌های بعدی روی همان آپدیت می‌شوند.",
       "license": "GPL-3.0-or-later",
-      "source": "https://github.com/herbert-kara/ToolGram",
-      "issue_tracker": "https://github.com/herbert-kara/ToolGram/issues",
+      "source": "https://github.com/Nim4a/ToolGram",
+      "issue_tracker": "https://github.com/Nim4a/ToolGram/issues",
       "author_name": "herbert-kara",
-      "website": "https://github.com/herbert-kara/ToolGram",
+      "website": "https://github.com/Nim4a/ToolGram",
       "categories": [
         "Internet"
       ],
