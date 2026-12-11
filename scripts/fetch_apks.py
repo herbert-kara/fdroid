@@ -2,8 +2,8 @@
 """Fetch the newest matching APKs of every app listed in apps.json into repo/.
 
 Design notes:
-  * Pulls only *release assets* (public, no PAT needed) so this stays a plain
-    GITHUB_TOKEN-only workflow.
+  * Pulls only *release assets*. Public repos work with the workflow token; a private
+    fork repo (herbert-kara/ToolGram) needs GH_API_TOKEN and the api asset endpoint.
   * A release is accepted only when EVERY asset pattern of the app matches a
     distinct asset, otherwise we walk back to the previous release.  If no
     release qualifies for an app, the whole job fails loudly BEFORE anything is
@@ -38,8 +38,11 @@ def api_get(url, token=None):
 
 
 def download(url, dest, token=None):
+    # Accept: application/octet-stream makes the api.github.com asset endpoint return the
+    # file bytes, which is the only way to pull assets of a PRIVATE fork repo.
     req = urllib.request.Request(url, headers={
         "User-Agent": "herbert-kara-fdroid-repo-builder",
+        "Accept": "application/octet-stream",
         **({"Authorization": f"Bearer {token}"} if token else {}),
     })
     tmp = dest + ".part"
@@ -129,7 +132,7 @@ def main():
         sum_asset = next((a for a in rel["assets"] if a["name"] == "SHA256SUMS.txt"), None)
         if sum_asset:
             try:
-                download(sum_asset["browser_download_url"], os.path.join(repo_dir, "SHA256SUMS.txt"), token)
+                download(sum_asset.get("url") or sum_asset["browser_download_url"], os.path.join(repo_dir, "SHA256SUMS.txt"), token)
                 sums = parse_sha256sums(os.path.join(repo_dir, "SHA256SUMS.txt"))
                 os.remove(os.path.join(repo_dir, "SHA256SUMS.txt"))
             except Exception as e:  # noqa: BLE001
@@ -150,7 +153,7 @@ def main():
             name = asset["name"]
             dest = os.path.join(repo_dir, name)
             log(f"   downloading {name} ({asset['size']/1048576:.1f} MiB)")
-            size, sha = download(asset["browser_download_url"], dest, token)
+            size, sha = download(asset.get("url") or asset["browser_download_url"], dest, token)
             want = sums.get(name)
             if want and want != sha:
                 failures.append(f"{repo}/{name}: sha256 mismatch (expected {want}, got {sha})")
